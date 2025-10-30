@@ -1,0 +1,25 @@
+version: '3.8'
+services:
+  api:
+    build: .
+    command: bun run src/app.ts
+    env_file: .env
+    depends_on: [db, redis]
+    ports: ["3000:3000"]
+
+  worker:
+    build: .
+    command: bun run src/jobs/worker.ts
+    env_file: .env
+    depends_on: [db, redis]
+
+  db:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: "${DB_USER}"
+      POSTGRES_PASSWORD: "${DB_PASS}"
+      POSTGRES_DB: "${DB_NAME}"
+  redis:
+    image: redis:7
+    restart: unless-stopped

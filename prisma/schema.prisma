@@ -1,0 +1,78 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  externalId  String   @unique
+  name        String
+  price       Float
+  rating      Float?
+  ratingCount Int?
+  soldCount   Int?
+  category    String?
+  url         String
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  snapshots   ProductSnapshot[]
+  reviews     Review[]
+  aiScore     Float?    // composite score for promotion potential
+  aiMeta      Json?     // raw JSON from recommender
+}
+
+model ProductSnapshot {
+  id         String   @id @default(cuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id])
+  price      Float
+  soldCount  Int?
+  rating     Float?
+  capturedAt DateTime @default(now())
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id])
+  author     String?
+  rating     Int
+  content    String
+  createdAt  DateTime @default(now())
+  sentiment  String?  // positive/neutral/negative
+  sentimentMeta Json?
+}
+
+model Embedding {
+  id        String   @id @default(cuid())
+  source    String   // e.g., "review:<id>" or "product:<id>"
+  vector    Json     // store as JSON array for portability; migrate to pgvector in prod
+  meta      Json?
+  createdAt DateTime @default(now())
+}
+
+model CustomerProfile {
+  id         String   @id @default(cuid())
+  externalId String?  @unique
+  gender     String?
+  ageRange   String?  // "18-24", "25-34", etc.
+  region     String?
+  interests  String[] @default([])
+  embeddings Json?
+  updatedAt  DateTime @updatedAt
+}
+
+model RecommendationJob {
+  id         String   @id @default(cuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id])
+  status     String   // queued, running, done, failed
+  result     Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
