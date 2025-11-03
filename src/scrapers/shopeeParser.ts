@@ -191,3 +191,11 @@ export function parsePayloadToResult(payload: any, pageUrl: string): Partial<Scr
 
     return out;
 }
+
+export function extractShopAndItemIdFromUrl(url: string) {
+    const match = url.match(/i\.(\d+)\.(\d+)/);
+    if (match) {
+        return { shopId: match[1], itemId: match[2] };
+    }
+    return null;
+}
